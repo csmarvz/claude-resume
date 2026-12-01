@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- On Windows, Claude Code gets your keystrokes after you start or resume a session from the picker (#56). The picker kept reading the console and took the keys meant for Claude Code. Ctrl+C in Claude Code no longer makes claude-resume reset the console or exit while Claude Code is still running.
+
 ## [0.0.16-alpha] - 2026-11-04
 
 ### Added

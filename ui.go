@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"time"
 	"unicode/utf8"
@@ -25,6 +26,7 @@ type tty struct {
 	wake chan struct{}
 	pend []byte
 	w, h int
+	stop atomic.Bool
 }
 
 func openTTY() *tty {
@@ -36,14 +38,14 @@ func openTTY() *tty {
 	t := &tty{out: bufio.NewWriterSize(os.Stdout, 64<<10), old: old, keys: make(chan []byte, 64), wake: make(chan struct{}, 1)}
 	go func() {
 		buf := make([]byte, 1024)
-		for {
+		for !t.stop.Load() {
 			n, err := os.Stdin.Read(buf)
-			if err != nil {
-				close(t.keys)
-				return
+			if err != nil || t.stop.Load() {
+				break
 			}
 			t.keys <- append([]byte(nil), buf[:n]...)
 		}
+		close(t.keys)
 	}()
 	sig := make(chan os.Signal, 1)
 	signal.Notify(sig, syscall.SIGTERM, os.Interrupt)
@@ -58,6 +60,8 @@ func openTTY() *tty {
 }
 
 func (t *tty) close() {
+	t.stop.Store(true)
+	stopInput()
 	t.out.WriteString("\x1b[?25h\x1b[?1049l")
 	t.out.Flush()
 	term.Restore(int(os.Stdin.Fd()), t.old)
