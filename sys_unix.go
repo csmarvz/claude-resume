@@ -12,6 +12,8 @@ import (
 
 func enableVT() {}
 
+func stopInput() {}
+
 func execClaude(args ...string) {
 	path, err := exec.LookPath("claude")
 	if err != nil {

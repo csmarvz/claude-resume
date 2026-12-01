@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"os/exec"
+	"os/signal"
 
 	"golang.org/x/sys/windows"
 )
@@ -16,6 +17,10 @@ func enableVT() {
 	}
 }
 
+func stopInput() {
+	windows.CancelIoEx(windows.Handle(os.Stdin.Fd()), nil)
+}
+
 func execClaude(args ...string) {
 	path, err := exec.LookPath("claude")
 	if err != nil {
@@ -23,6 +28,7 @@ func execClaude(args ...string) {
 	}
 	cmd := exec.Command(path, args...)
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
+	signal.Ignore(os.Interrupt)
 	if err := cmd.Run(); err != nil {
 		var e *exec.ExitError
 		if errors.As(err, &e) {
